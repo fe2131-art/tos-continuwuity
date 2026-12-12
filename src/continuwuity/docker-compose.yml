@@ -1,0 +1,194 @@
+version: "3.8"
+
+services:
+  __APP_ID__:
+    # Continuwuity v26.11.1 is a
+    # self-hosted Matrix homeserver
+    # for private chat on your NAS:
+    # local accounts, rooms and
+    # end-to-end encrypted
+    # conversations, connected from
+    # any Matrix client (such as
+    # Element) by entering
+    # http://<NAS>:18672 as the
+    # homeserver address. Packaged
+    # unmodified from the upstream
+    # project's official Docker Hub
+    # mirror jadedblueeyes/
+    # continuwuity:v26.11.1
+    # (the upstream Docker guide
+    # lists docker.io/jadedblueeyes/
+    # continuwuity as an automatic
+    # mirror of its Forgejo
+    # registry), version-pinned for
+    # amd64 and arm64 (verified from
+    # the Docker Hub API), not
+    # latest. One scratch container
+    # with a single binary and an
+    # embedded RocksDB database; no
+    # external database is needed.
+    # Licence: Apache-2.0 (upstream
+    # LICENSE bundled verbatim as
+    # upstream-LICENSE.txt);
+    # Continuwuity is developed by
+    # the Continuwuity contributors
+    # as the community continuation
+    # of conduwuit. Matrix is a
+    # trademark of The Matrix.org
+    # Foundation; this package is
+    # not affiliated with or
+    # endorsed by it.
+    # IMPORTANT SCOPE, verified
+    # against the upstream
+    # documentation and live: this
+    # is a private, LAN-only
+    # homeserver. Federation is
+    # disabled below, the server
+    # name is fixed to
+    # continuwuity.local (user IDs
+    # look like
+    # @alice:continuwuity.local; a
+    # Matrix server name cannot be
+    # changed later without wiping
+    # the database), and plain HTTP
+    # is published. It therefore
+    # does not federate with
+    # matrix.org or other
+    # homeservers and cannot be
+    # reached from the internet. Do
+    # not publish port 18672
+    # directly to the internet: it
+    # is plain unencrypted HTTP. A
+    # public federated homeserver
+    # would need your own domain
+    # name, an HTTPS reverse proxy
+    # and a different server name,
+    # which this package
+    # deliberately does not set up.
+    # Some Matrix clients may
+    # refuse plain-HTTP
+    # homeservers; a client that
+    # accepts a custom http://
+    # homeserver address on your
+    # LAN is required.
+    image: jadedblueeyes/continuwuity:v26.11.1
+    container_name: __APP_ID__
+    restart: unless-stopped
+    # Single mount inside the app
+    # data folder: data is the
+    # Continuwuity database path
+    # (/var/lib/continuwuity) with
+    # the RocksDB database, media
+    # uploads and archives. Privacy:
+    # accounts, rooms, messages,
+    # media and encryption keys stay
+    # in this folder on this NAS
+    # only, until an administrator
+    # deletes the account, room or
+    # data; deleting the app data
+    # folder deletes the whole
+    # homeserver with it, so keep
+    # the folder and any backup of
+    # it private.
+    volumes:
+      - /Volume1/DockerAppData/__APP_ID__/data:/var/lib/continuwuity
+    # Matrix client-server API:
+    # http://<NAS>:18672/ (port 8008
+    # inside the container, the
+    # upstream default). No other
+    # port is published; federation
+    # port 8448 is not used because
+    # federation is disabled.
+    ports:
+      - "18672:8008"
+    # Authentication, verified
+    # live: there is no fixed
+    # default password and
+    # registration is not open. On
+    # first start the container log
+    # prints a one-time initial
+    # registration token; read it
+    # from the app/container log in
+    # TOS, register the first
+    # account with that token in
+    # your Matrix client
+    # immediately, and that first
+    # account becomes the server
+    # admin (verified live).
+    # Afterwards registration
+    # without a token is refused
+    # (verified live) and new
+    # accounts need a token issued
+    # by the admin with the
+    # "!admin token issue --once"
+    # command in the admin room
+    # (verified live). Keep the
+    # initial token private until
+    # it is used; no secret is
+    # written in this file.
+    # Third-party connection
+    # disclosure: federation,
+    # trusted-server lookups and
+    # the upstream announcements
+    # check are disabled below, so
+    # by default this server sends
+    # nothing to the developers,
+    # matrix.org or other
+    # homeservers and there is no
+    # telemetry. Optional features
+    # stay off until an
+    # administrator configures
+    # them, such as SMTP email,
+    # OIDC login, push gateways,
+    # URL previews requested by
+    # clients, and appservices;
+    # data then goes only to the
+    # destinations the
+    # administrator configures.
+    environment:
+      - TZ=${TZ:-Asia/Shanghai}
+      - no_proxy=127.0.0.1,localhost
+      - CONTINUWUITY_SERVER_NAME=continuwuity.local
+      - CONTINUWUITY_DATABASE_PATH=/var/lib/continuwuity
+      - CONTINUWUITY_ADDRESS=0.0.0.0
+      - CONTINUWUITY_PORT=8008
+      - CONTINUWUITY_ALLOW_FEDERATION=false
+      - CONTINUWUITY_ALLOW_ANNOUNCEMENTS_CHECK=false
+      - CONTINUWUITY_TRUSTED_SERVERS=[]
+    # user: "0:0" is DELIBERATE:
+    # the upstream image is built
+    # FROM scratch with no non-root
+    # user defined (verified from
+    # the image config: no USER, no
+    # entrypoint, only the
+    # /sbin/conduwuit binary), so
+    # the single binary runs as
+    # root inside the container and
+    # writes only inside the app
+    # data folder above. No
+    # privileged mode, host
+    # networking, extra
+    # capabilities or docker socket
+    # are needed.
+    user: "0:0"
+    # No healthcheck: a scratch
+    # image ships no shell, curl,
+    # wget or any other probe tool
+    # (verified from the image
+    # layers: only the binary,
+    # libraries and CA
+    # certificates), and the binary
+    # has no probe mode, so there
+    # is no in-container command
+    # that could probe the
+    # /_matrix/client/versions
+    # endpoint. Service start is
+    # verified by the live boot
+    # check instead (see
+    # research/terramaster-apps-402.md
+    # in the packaging repository).
+
+x-app-meta:
+  web:
+    port: 18672
+    protocol: http
