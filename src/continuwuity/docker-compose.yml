@@ -155,22 +155,13 @@ services:
       - CONTINUWUITY_ALLOW_FEDERATION=false
       - CONTINUWUITY_ALLOW_ANNOUNCEMENTS_CHECK=false
       - CONTINUWUITY_TRUSTED_SERVERS=[]
-    # user: "0:0" is DELIBERATE:
-    # the upstream image is built
-    # FROM scratch with no non-root
-    # user defined (verified from
-    # the image config: no USER, no
-    # entrypoint, only the
-    # /sbin/conduwuit binary), so
-    # the single binary runs as
-    # root inside the container and
-    # writes only inside the app
-    # data folder above. No
-    # privileged mode, host
-    # networking, extra
-    # capabilities or docker socket
-    # are needed.
-    user: "0:0"
+    # Non-root: the container runs as uid 1000. The upstream
+    # image is built FROM scratch with no non-root user defined,
+    # but the single binary only writes inside the app data
+    # folder above and listens on port 8008. No privileged
+    # mode, host networking, extra capabilities or docker
+    # socket are needed.
+    user: "1000:1000"
     # No healthcheck: a scratch
     # image ships no shell, curl,
     # wget or any other probe tool
